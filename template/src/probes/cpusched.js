@@ -23,14 +23,6 @@ const TOP = 16; // processes kept in the top-by-CPU-time list
 const events = new RingBuf(control, "events");
 const knobs = new DataSec(control, "probe.data");
 
-const commStr = (c) => {
-  if (typeof c === "string") return c.replace(/\0.*$/s, "");
-  if (!c) return "";
-  let s = "";
-  for (const b of c) { if (b === 0) break; s += String.fromCharCode(b); }
-  return s;
-};
-
 // Per-CPU state: [{ rate, recent: [{prev, next, slice}] }]. One ring-buffer
 // subscription feeds every CPU; the window timer publishes a snapshot. The
 // subscription is set up when the signal is first watched and torn down when
@@ -52,9 +44,9 @@ export const cpus = from((state) => {
     const c = e && acc[e.cpu];
     if (!c) return;
     c.count = (c.count || 0) + 1;
-    const prev = commStr(e.prev_comm);
+    const prev = e.prev_comm;
     const slice = Number(e.slice_ns);
-    c.recent.unshift({ prev, next: commStr(e.next_comm), slice });
+    c.recent.unshift({ prev, next: e.next_comm, slice });
     if (c.recent.length > FEED) c.recent.pop();
     // The outgoing task just ran `slice` ns on this CPU — credit it.
     procAcc.set(prev, (procAcc.get(prev) || 0) + slice);
