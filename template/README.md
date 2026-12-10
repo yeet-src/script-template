@@ -141,8 +141,7 @@ and local `#/` modules, so `make` builds with no npm/node and no `node_modules`.
 To pull in a dependency, add it to `package.json` and install it into
 `node_modules` with whatever package manager you like (`npm`, `pnpm`, `bun`, …)
 — esbuild inlines whatever it finds there at bundle time. Only packages that
-run in bare V8 work: no Node builtins (`fs`, `net`, …), and no `Intl` /
-`TextEncoder` / `TextDecoder`.
+run in bare V8 work: no Node builtins (`fs`, `net`, …).
 
 ## Pure-JS scripts
 
