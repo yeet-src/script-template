@@ -317,9 +317,13 @@ writes atomically. `yeet.exit()` tears the script down.
 
 ## Gotchas that bite
 
-1. **No `Intl`, no `TextDecoder`/`TextEncoder`** — `localeCompare`,
-   `toLocaleString`, `Intl.*` all throw. Hand-roll formatting; decode `comm`
-   byte arrays with a `String.fromCharCode` loop, stopping at the first `\0`.
+1. **`char[N]` arrives as a string** — a `char comm[16]` in a ring-buffer
+   event or a map key is already a JS string that ends at its first `\0`:
+   use `e.comm` as it is, with no decode loop. That also cuts a buffer
+   holding several strings (an argv block) after the first one, so declare
+   bytes that may contain zeros as `__u8 buf[N]`, which arrives as a
+   `Uint8Array` (`signed char buf[N]` as an `Int8Array`). `Intl`,
+   `TextDecoder` and `TextEncoder` are all there for formatting and decoding.
 2. **64-bit map fields need `BigInt`** — `knobs.patch({ x: BigInt(n) })`;
    smaller ints take plain numbers. Ring-buffer `__u64` fields arrive as
    `BigInt` — `Number(e.slice_ns)` to use them in math.
@@ -571,12 +575,11 @@ import { from } from "yeet:tui";
 import { control } from "#/probes/probe.js";
 
 const counts = new HashMap(control, "counts");
-const comm = (u8) => { let s = ""; for (const b of u8) { if (!b) break; s += String.fromCharCode(b); } return s; };
 
 export const top = from((state) => {
   const h = setInterval(async () => {
     const rows = [];
-    for await (const [k, v] of counts.entries()) rows.push({ comm: comm(k.comm), n: Number(v) });
+    for await (const [k, v] of counts.entries()) rows.push({ comm: k.comm, n: Number(v) });
     rows.sort((a, b) => b.n - a.n);
     state.set(rows.slice(0, 20));
   }, 1000);
